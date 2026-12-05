@@ -3,7 +3,8 @@
   if (window.__xbtLoaded) return;
   window.__xbtLoaded = true;
 
-  const S = { readOn: true, replyOn: true, blockOn: true, keepOrig: false, replyLang: 'follow', keepAuthors: new Set() };
+  // readDir: 'flip' 中文↔英文互换；'zh' 中文保持原样，其他语言一律译成中文
+  const S = { readOn: true, readDir: 'flip', replyOn: true, blockOn: true, keepOrig: false, replyLang: 'follow', keepAuthors: new Set() };
 
   // ---------------- 语言判断 ----------------
   const HAN = /[㐀-鿿豈-﫿]/g;
@@ -35,7 +36,22 @@
   function direction(el, text) {
     return directionFor((el.getAttribute('lang') || '').toLowerCase(), text);
   }
+  // 这段文字本身是不是中文。和阅读方向无关，所以「回复语言跟随对方」用它判断。
+  function isChineseText(lang, text) {
+    if (lang.startsWith('zh')) return true;
+    const c = counts(text);
+    return !isJapanese(c) && c.h >= 2 && c.h >= c.w;
+  }
   function directionFor(lang, text) {
+    if (S.readDir === 'zh') {
+      // 只译成中文：中文保持原样，其他语言一律译成中文
+      if (isChineseText(lang, text)) return null;
+      if (lang.startsWith('ja') || lang.startsWith('ko')) return 'zh';
+      const c = counts(text);
+      if (isJapanese(c)) return 'zh';
+      if (!NO_LANG.has(lang)) return 'zh'; // X 标了具体语言（en/es/…）
+      return c.w >= 2 ? 'zh' : null;
+    }
     if (lang.startsWith('ja') || lang.startsWith('ko')) return null;
     if (lang.startsWith('zh')) return 'en';
     const d = detect(text);
@@ -267,7 +283,7 @@
       for (const pair of batch) if (!pair.got) { waiting.delete(pair[0]); pair[1].els.forEach((el) => el.classList.remove('xbt-pending')); }
       if (m.error && !warnedEngine) {
         warnedEngine = true;
-        toast(`翻译模型暂时不可用，先用 Google 翻译顶上（${m.error}）`, 'err', 6000);
+        engineWarning(m.error);
       }
       scheduleFlush();
     }
@@ -465,11 +481,11 @@
     const tt = replyTarget(comp);
     return tt ? extract(tt).text.replace(/\[\[L\d+\]\]/g, '').slice(0, 3000) : '';
   }
-  // 被回复的那条是中文吗（direction 返回 'en' 表示「这段是中文，要翻成英文」）
+  // 被回复的那条是中文吗（不看阅读方向，中文就是中文）
   function replyingToChinese(comp) {
     const tt = replyTarget(comp);
     if (!tt) return false;
-    return direction(tt, extract(tt).text) === 'en';
+    return isChineseText((tt.getAttribute('lang') || '').toLowerCase(), extract(tt).text);
   }
 
   function setEditorText(ed, text) {
@@ -603,21 +619,44 @@
   }
 
   // ---------------- 开关 ----------------
+  // 翻译失败时给一句能照做的提示：没配模型和调用失败是两种病
+  function engineWarning(error) {
+    chrome.storage.local.get({ provider: 'claude', apiKey: '', openaiKey: '', geminiKey: '', deepseekKey: '', customKey: '' }, (s) => {
+      const key = s.provider === 'claude' ? s.apiKey : s[s.provider + 'Key'];
+      if (!key) {
+        toast('还没配置翻译模型，所以翻不出来：点工具栏图标 →「翻译模型」→ 选服务、填 API key', 'err', 10000);
+      } else {
+        toast(`翻译失败：${error || '模型没返回'}；Google 兜底也没成功，检查 key 和网络`, 'err', 8000);
+      }
+    });
+  }
+
+  // 换了阅读方向：已渲染的帖子全部重来（中文帖要退回原文，非中文帖要换成中文译文）
+  function retranslate() {
+    document.querySelectorAll(SEL).forEach((el) => {
+      if (!el.__xbtSrc) return; // 还没处理过的（没滚到）不用管
+      unrender(el);
+      el.__xbtSrc = null;
+      process(el);
+    });
+  }
+
   function applyReadMode() {
     document.documentElement.classList.toggle('xbt-off', !S.readOn);
     document.documentElement.classList.toggle('xbt-noblock', !S.blockOn);
     if (S.readOn) document.querySelectorAll(SEL).forEach((el) => { if (el.__xbtVisible) { el.__xbtSrc = null; process(el); } });
   }
 
-  chrome.storage.local.get({ readOn: true, replyOn: true, blockOn: true, keepOrig: false, replyLang: 'follow', keepAuthors: [] }, (v) => {
+  chrome.storage.local.get({ readOn: true, readDir: 'flip', replyOn: true, blockOn: true, keepOrig: false, replyLang: 'follow', keepAuthors: [] }, (v) => {
     Object.assign(S, v, { keepAuthors: new Set(v.keepAuthors.map((a) => a.toLowerCase())) });
     applyReadMode();
     scan();
     mo.observe(document.body, { childList: true, subtree: true, characterData: true });
   });
   chrome.storage.onChanged.addListener((ch) => {
-    for (const k of ['readOn', 'replyOn', 'blockOn', 'keepOrig', 'replyLang']) if (ch[k]) S[k] = ch[k].newValue;
+    for (const k of ['readOn', 'readDir', 'replyOn', 'blockOn', 'keepOrig', 'replyLang']) if (ch[k]) S[k] = ch[k].newValue;
     if (ch.keepAuthors) S.keepAuthors = new Set((ch.keepAuthors.newValue || []).map((a) => a.toLowerCase()));
+    if (ch.readDir) retranslate();
     if (ch.readOn || ch.blockOn || ch.keepAuthors) applyReadMode();
     if (ch.keepOrig || ch.replyOn) keepChips();
     if (ch.keepAuthors || ch.readOn) profileEntry();

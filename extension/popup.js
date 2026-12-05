@@ -1,5 +1,5 @@
 const DEFAULTS = {
-  readOn: true, replyOn: true, blockOn: true, replyLang: 'follow', keepAuthors: [], blockedCount: 0,
+  readOn: true, readDir: 'flip', replyOn: true, blockOn: true, replyLang: 'follow', keepAuthors: [], blockedCount: 0,
   provider: 'claude', readModel: 'claude-opus-5-5:fast', replyModel: 'claude-opus-5-5:fast', apiKey: '',
   openaiKey: '', openaiModel: 'gpt-6.2-sol', geminiKey: '', geminiModel: 'gemini-3.8-flash',
   deepseekKey: '', deepseekModel: 'deepseek-flash', customKey: '', customModel: '', customBase: '',
@@ -21,12 +21,17 @@ function status(text, kind) {
 }
 
 // ---------- 顶部状态 ----------
+// 当前选中的那家服务有没有填 key
+const keyOf = (s) => (s.provider === 'claude' ? s.apiKey : s[s.provider + 'Key']) || '';
 function showTop(s) {
   $('blocked').textContent = s.blockedCount || 0;
   $('keepN').textContent = (s.keepAuthors || []).length;
-  $('pill').textContent = s.readOn ? '翻译开着' : '翻译关着';
-  $('pill').classList.toggle('off', !s.readOn);
+  const ready = !!keyOf(s);
+  $('pill').textContent = !s.readOn ? '翻译关着' : ready ? '翻译开着' : '未配模型';
+  $('pill').classList.toggle('off', !s.readOn || !ready);
+  $('pill').title = ready ? '' : '还没填 API key，翻不出来';
 }
+$('ver').textContent = 'v' + chrome.runtime.getManifest().version;
 
 // ---------- 两页切换 ----------
 function showTab(name) {
@@ -48,6 +53,15 @@ function showReplyLang(v) {
 $('replyLang').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   showReplyLang(b.dataset.v); set({ replyLang: b.dataset.v });
+});
+
+function showReadDir(v) {
+  showSeg($('readDir'), v);
+  $('readDirHint').textContent = v === 'zh' ? '中文保持原样' : '中英双向互换';
+}
+$('readDir').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  showReadDir(b.dataset.v); set({ readDir: b.dataset.v });
 });
 
 function showProvider(p) {
@@ -90,6 +104,7 @@ chrome.storage.local.get(DEFAULTS, (s) => {
   for (const id of ['readOn', 'replyOn', 'blockOn']) $(id).checked = s[id];
   showTop(s);
   showReplyLang(s.replyLang);
+  showReadDir(s.readDir);
   showAuthors(s.keepAuthors);
   showProvider(s.provider);
   $('readModel').value = s.readModel;

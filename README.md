@@ -11,6 +11,7 @@
 想读英文 AI 圈、也想用英文发言，但每条都要复制去翻译，太累了。这个 Chrome 扩展把这一步拿掉：
 
 - **读**：时间线、评论区、长文里的英文帖自动显示成中文，中文帖显示成英文。每条旁边有个 ⇄，点一下看原文，再点回到译文。
+- **只译成中文**：把「阅读方向」切成「只译成中文」，中文帖保持原样不动，英文、日文、韩文等其他语言的帖子一律译成中文。
 - **写**：在回复框、发帖框、引用框里直接写中文，点发送时自动翻成地道的英文再发出。
 - **回复跟随对方**：回复一条中文帖或中文评论时，直接按你写的中文发，不翻译；对方是英文才翻。也可以设成一律翻成英文。
 - **保持原文**：发帖框里写了中文，工具栏最右边会出现一个「文」字气泡图标，点亮它就按中文原样发出。
@@ -62,6 +63,7 @@ MIT。本插件与 X Corp. 没有关联。
 **Flip for X** is a Chrome extension for reading and writing on X across Chinese and English. The name says what it does: every post flips language, Chinese to English and English to Chinese.
 
 - **Read**: English posts show up in Chinese and Chinese posts in English, in the timeline, replies and articles. Click ⇄ to see the original.
+- **Chinese only**: switch "reading direction" to Chinese-only and Chinese posts are left untouched while every other language is translated into Chinese.
 - **Write**: type Chinese in any reply, post or quote box; it is translated into natural English when you press send.
 - **Reply in their language**: replying to a Chinese post or comment sends your Chinese as is; only English targets get translated. Can be switched to always-English.
 - **Keep original**: once you type Chinese in the post composer, a small icon appears in its toolbar; turn it on to post your Chinese as is.
