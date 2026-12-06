@@ -1,5 +1,5 @@
 const DEFAULTS = {
-  readOn: true, readDir: 'flip', replyOn: true, blockOn: true, replyLang: 'follow', keepAuthors: [], blockedCount: 0,
+  readOn: true, readDir: 'flip', sendMode: 'auto', replyOn: true, blockOn: true, replyLang: 'follow', keepAuthors: [], blockedCount: 0,
   provider: 'claude', readModel: 'claude-opus-5-5:fast', replyModel: 'claude-opus-5-5:fast', apiKey: '',
   openaiKey: '', openaiModel: 'gpt-6.2-sol', geminiKey: '', geminiModel: 'gemini-3.8-flash',
   deepseekKey: '', deepseekModel: 'deepseek-flash', customKey: '', customModel: '', customBase: '',
@@ -64,6 +64,20 @@ $('readDir').addEventListener('click', (e) => {
   showReadDir(b.dataset.v); set({ readDir: b.dataset.v });
 });
 
+// 发送语言：自动判断 / 一律翻成英文 / 一律不翻。「回复语言」只在「自动」下有效，其余时候置灰。
+const SEND_HINTS = { auto: '有中文就翻成英文', en: '一律翻成英文发出', off: '原文直接发' };
+function showSendMode(v) {
+  showSeg($('sendMode'), v);
+  $('sendModeHint').textContent = SEND_HINTS[v] || SEND_HINTS.auto;
+  const on = v === 'auto';
+  $('replyLangRow').style.opacity = on ? '' : '.4';
+  $('replyLang').style.pointerEvents = on ? '' : 'none';
+}
+$('sendMode').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  showSendMode(b.dataset.v); set({ sendMode: b.dataset.v });
+});
+
 function showProvider(p) {
   showSeg($('provider'), p);
   document.querySelectorAll('[data-p]').forEach((el) => { el.hidden = el.dataset.p !== p; });
@@ -100,11 +114,13 @@ $('addAuthor').addEventListener('keydown', (e) => {
 });
 
 // ---------- 读入设置 ----------
-chrome.storage.local.get(DEFAULTS, (s) => {
-  for (const id of ['readOn', 'replyOn', 'blockOn']) $(id).checked = s[id];
+chrome.storage.local.get({ ...DEFAULTS, sendMode: null }, (s) => {
+  if (!s.sendMode) s.sendMode = s.replyOn === false ? 'off' : 'auto'; // 旧版只有「发送前中译英」开关
+  for (const id of ['readOn', 'blockOn']) $(id).checked = s[id];
   showTop(s);
   showReplyLang(s.replyLang);
   showReadDir(s.readDir);
+  showSendMode(s.sendMode);
   showAuthors(s.keepAuthors);
   showProvider(s.provider);
   $('readModel').value = s.readModel;
@@ -116,12 +132,12 @@ chrome.storage.local.get(DEFAULTS, (s) => {
   showTab(tab);
 });
 
-for (const id of ['readOn', 'replyOn', 'blockOn']) $(id).addEventListener('change', () => set({ [id]: $(id).checked }));
+for (const id of ['readOn', 'blockOn']) $(id).addEventListener('change', () => set({ [id]: $(id).checked }));
 for (const id of ['readModel', 'replyModel']) $(id).addEventListener('change', () => set({ [id]: $(id).value }));
 $('apiKey').addEventListener('change', () => set({ apiKey: $('apiKey').value.trim() }));
 document.querySelectorAll('[data-key]').forEach((el) => el.addEventListener('change', () => set({ [el.dataset.key]: el.value.trim() })));
 
-chrome.storage.onChanged.addListener(() => chrome.storage.local.get(DEFAULTS, (s) => { showTop(s); showAuthors(s.keepAuthors); }));
+chrome.storage.onChanged.addListener(() => chrome.storage.local.get({ ...DEFAULTS, sendMode: null }, (s) => { if (!s.sendMode) s.sendMode = s.replyOn === false ? 'off' : 'auto'; showTop(s); showAuthors(s.keepAuthors); showSendMode(s.sendMode); }));
 
 // ---------- 测试连接 ----------
 // 自定义接口不在预先声明的域名里，要在点按钮时（用户手势）申请这个域名的访问权限

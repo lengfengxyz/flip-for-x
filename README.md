@@ -13,8 +13,9 @@
 - **读**：时间线、评论区、长文里的英文帖自动显示成中文，中文帖显示成英文。每条旁边有个 ⇄，点一下看原文，再点回到译文。
 - **只译成中文**：把「阅读方向」切成「只译成中文」，中文帖保持原样不动，英文、日文、韩文等其他语言的帖子一律译成中文。
 - **写**：在回复框、发帖框、引用框里直接写中文，点发送时自动翻成地道的英文再发出。
+- **发送语言**：发送策略三选一——「自动」按草稿和对方语言判断、「总是英文」一律翻、「不翻译」一律原样发出。
 - **回复跟随对方**：回复一条中文帖或中文评论时，直接按你写的中文发，不翻译；对方是英文才翻。也可以设成一律翻成英文。
-- **保持原文**：发帖框里写了中文，工具栏最右边会出现一个「文」字气泡图标，点亮它就按中文原样发出。
+- **保持原文**：「自动」模式下，发帖框里写了中文，工具栏最右边会出现一个「文」字气泡图标，点亮它就按中文原样发出。
 - **这些人不翻译**：在某人的主页点「这个账号的帖子都看原文」，以后这个账号的帖子都不翻译；设置页里也能增删。
 - **屏蔽谩骂**：人身攻击、辱骂类的帖子直接隐藏。
 
@@ -65,8 +66,9 @@ MIT。本插件与 X Corp. 没有关联。
 - **Read**: English posts show up in Chinese and Chinese posts in English, in the timeline, replies and articles. Click ⇄ to see the original.
 - **Chinese only**: switch "reading direction" to Chinese-only and Chinese posts are left untouched while every other language is translated into Chinese.
 - **Write**: type Chinese in any reply, post or quote box; it is translated into natural English when you press send.
+- **Send language**: auto (judge from the draft and the other side), always English, or never translate.
 - **Reply in their language**: replying to a Chinese post or comment sends your Chinese as is; only English targets get translated. Can be switched to always-English.
-- **Keep original**: once you type Chinese in the post composer, a small icon appears in its toolbar; turn it on to post your Chinese as is.
+- **Keep original**: in auto mode, once you type Chinese in the post composer, a small icon appears in its toolbar; turn it on to post your Chinese as is.
 - **Skip some accounts**: on a profile page, choose to keep that account untranslated; manage the list in settings.
 - **Hide abuse**: insulting and harassing posts are hidden.
 

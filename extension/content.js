@@ -4,7 +4,8 @@
   window.__xbtLoaded = true;
 
   // readDir: 'flip' 中文↔英文互换；'zh' 中文保持原样，其他语言一律译成中文
-  const S = { readOn: true, readDir: 'flip', replyOn: true, blockOn: true, keepOrig: false, replyLang: 'follow', keepAuthors: new Set() };
+  // sendMode: 'auto' 按草稿和对方语言自动判断；'en' 一律译成英文；'off' 一律原样发出
+  const S = { readOn: true, readDir: 'flip', sendMode: 'auto', replyOn: true, blockOn: true, keepOrig: false, replyLang: 'follow', keepAuthors: new Set() };
 
   // ---------------- 语言判断 ----------------
   const HAN = /[㐀-鿿豈-﫿]/g;
@@ -548,7 +549,7 @@
     document.querySelectorAll(SEND_SEL).forEach((btn) => {
       const comp = composerOf(btn);
       const old = comp && comp.querySelector('[data-xbt="keep"]');
-      const show = comp && S.replyOn && !isReplyBtn(btn) && editorsIn(comp).some((ed) => needsReplyTr(editorText(ed)));
+      const show = comp && S.sendMode === 'auto' && !isReplyBtn(btn) && editorsIn(comp).some((ed) => needsReplyTr(editorText(ed)));
       if (!show) { if (old) old.remove(); return; }
       let c = old;
       if (!c) {
@@ -575,13 +576,16 @@
 
 
   function intercept(e, from) {
-    if (bypass || !S.replyOn) return;
+    if (bypass) return;
+    if (S.sendMode === 'off') return; // 总是不翻译：一个字节都别动
     const comp = composerOf(from);
     if (!comp) return;
     const sendBtn = comp.querySelector(SEND_SEL);
     const isReply = sendBtn && isReplyBtn(sendBtn);
-    if (S.keepOrig && sendBtn && !isReply) return;
-    if (isReply && S.replyLang === 'follow' && replyingToChinese(comp)) { toast('对方写的是中文，按中文原样回复', 'ok', 2500); return; } // 对方写中文，就用中文回
+    if (S.sendMode === 'auto') {
+      if (S.keepOrig && sendBtn && !isReply) return;
+      if (isReply && S.replyLang === 'follow' && replyingToChinese(comp)) { toast('对方写的是中文，按中文原样回复', 'ok', 2500); return; } // 对方写中文，就用中文回
+    }
     const eds = editorsIn(comp).filter((ed) => needsReplyTr(editorText(ed)));
     if (!eds.length) return;
     e.preventDefault();
@@ -647,18 +651,19 @@
     if (S.readOn) document.querySelectorAll(SEL).forEach((el) => { if (el.__xbtVisible) { el.__xbtSrc = null; process(el); } });
   }
 
-  chrome.storage.local.get({ readOn: true, readDir: 'flip', replyOn: true, blockOn: true, keepOrig: false, replyLang: 'follow', keepAuthors: [] }, (v) => {
+  chrome.storage.local.get({ readOn: true, readDir: 'flip', sendMode: null, replyOn: true, blockOn: true, keepOrig: false, replyLang: 'follow', keepAuthors: [] }, (v) => {
     Object.assign(S, v, { keepAuthors: new Set(v.keepAuthors.map((a) => a.toLowerCase())) });
+    if (!S.sendMode) S.sendMode = v.replyOn === false ? 'off' : 'auto'; // 旧版只有「发送前中译英」开关，迁移过来
     applyReadMode();
     scan();
     mo.observe(document.body, { childList: true, subtree: true, characterData: true });
   });
   chrome.storage.onChanged.addListener((ch) => {
-    for (const k of ['readOn', 'readDir', 'replyOn', 'blockOn', 'keepOrig', 'replyLang']) if (ch[k]) S[k] = ch[k].newValue;
+    for (const k of ['readOn', 'readDir', 'sendMode', 'replyOn', 'blockOn', 'keepOrig', 'replyLang']) if (ch[k]) S[k] = ch[k].newValue;
     if (ch.keepAuthors) S.keepAuthors = new Set((ch.keepAuthors.newValue || []).map((a) => a.toLowerCase()));
     if (ch.readDir) retranslate();
     if (ch.readOn || ch.blockOn || ch.keepAuthors) applyReadMode();
-    if (ch.keepOrig || ch.replyOn) keepChips();
+    if (ch.keepOrig || ch.replyOn || ch.sendMode) keepChips();
     if (ch.keepAuthors || ch.readOn) profileEntry();
   });
 
